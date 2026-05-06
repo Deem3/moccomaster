@@ -25,6 +25,8 @@ type ProductDetailViewProps = {
 export function ProductDetailView({ product }: ProductDetailViewProps) {
   const variants = getVariants(product);
   const [selectedId, setSelectedId] = useState(variants[0]?.id ?? "");
+  const [isZoomed, setIsZoomed] = useState(false);
+  const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
 
   const selected =
     variants.find((v) => v.id === selectedId) ?? variants[0] ?? null;
@@ -64,14 +66,36 @@ export function ProductDetailView({ product }: ProductDetailViewProps) {
         </nav>
 
         <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-16">
-          <div className="group relative aspect-[4/3] overflow-hidden rounded-3xl border border-white/[0.08] bg-surface-elevated lg:aspect-square lg:sticky lg:top-28">
+          <div
+            className="relative aspect-[4/3] overflow-hidden rounded-3xl border border-white/[0.08] bg-surface-elevated lg:aspect-square lg:sticky lg:top-28"
+            onPointerEnter={() => setIsZoomed(true)}
+            onPointerLeave={() => setIsZoomed(false)}
+            onPointerMove={(event) => {
+              const bounds = event.currentTarget.getBoundingClientRect()
+              const x = ((event.clientX - bounds.left) / bounds.width) * 100
+              const y = ((event.clientY - bounds.top) / bounds.height) * 100
+
+              setZoomOrigin({
+                x: Math.min(100, Math.max(0, x)),
+                y: Math.min(100, Math.max(0, y)),
+              })
+            }}
+            style={
+              {
+                ["--zoom-x" as string]: `${zoomOrigin.x}%`,
+                ["--zoom-y" as string]: `${zoomOrigin.y}%`,
+              } as React.CSSProperties
+            }
+          >
             <Image
               src={selected.image_url}
               alt={`${product.title} — ${selected.label}`}
               fill
               priority
               sizes="(max-width:1024px) 100vw, 55vw"
-              className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.07] group-focus-within:scale-[1.07]"
+              className={`object-cover transition-transform duration-200 ease-out [transform-origin:var(--zoom-x)_var(--zoom-y)] ${
+                isZoomed ? "scale-[1.8] cursor-zoom-out" : "scale-100 cursor-zoom-in"
+              }`}
             />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-background/40 via-transparent to-transparent" />
           </div>
